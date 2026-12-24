@@ -1,0 +1,157 @@
+import { AlertCircle, Plus, Search } from "lucide-react";
+import { useMemo, useState } from "react";
+import { useNavigate, useParams } from "react-router";
+import { Alert, AlertDescription } from "~/components/ui/alert";
+import { Button } from "~/components/ui/button";
+import { Input } from "~/components/ui/input";
+import { ScrollArea } from "~/components/ui/scroll-area";
+import { Separator } from "~/components/ui/separator";
+import { Tabs, TabsList, TabsTrigger } from "~/components/ui/tabs";
+import { useChatStore } from "~/store/useChatStore";
+import type { ChatFilter } from "~/types/chat";
+import { ChatListItem } from "./ChatListItem";
+import { NewChatModal } from "./NewChatModal";
+
+export function Sidebar() {
+  const { id: activeChatId } = useParams();
+  const navigate = useNavigate();
+
+  const chats = useChatStore((state) => state.chats);
+  const filter = useChatStore((state) => state.filter);
+  const searchQuery = useChatStore((state) => state.searchQuery);
+  const chatsError = useChatStore((state) => state.chatsError);
+  const setFilter = useChatStore((state) => state.setFilter);
+  const setSearchQuery = useChatStore((state) => state.setSearchQuery);
+  const createChat = useChatStore((state) => state.createChat);
+
+  const [isNewChatOpen, setIsNewChatOpen] = useState(false);
+
+  const favoriteCount = useMemo(
+    () => chats.filter((chat) => chat.isFavorite).length,
+    [chats],
+  );
+
+  const filteredChats = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+    return chats.filter((chat) => {
+      if (filter === "favorites" && !chat.isFavorite) return false;
+      if (!query) return true;
+      return (
+        chat.title.toLowerCase().includes(query) ||
+        chat.lastMessageText.toLowerCase().includes(query)
+      );
+    });
+  }, [chats, filter, searchQuery]);
+
+  async function handleCreateChat(title: string, description: string) {
+    const created = await createChat(title, description);
+    if (created) {
+      setIsNewChatOpen(false);
+      navigate(`/chat/${created.id}`);
+      return true;
+    }
+    return false;
+  }
+
+  return (
+    <aside
+      aria-label="Список чатов"
+      className="flex h-full w-full flex-col border-r bg-sidebar text-sidebar-foreground md:w-80 lg:w-[340px]"
+    >
+      <div className="flex items-center justify-between gap-2 px-4 pt-4 pb-3">
+        <div>
+          <h1 className="text-base font-semibold tracking-tight">Чаты</h1>
+          <p className="text-xs text-muted-foreground">shadcn/ui прототип</p>
+        </div>
+
+        <Button
+          size="sm"
+          onClick={() => setIsNewChatOpen(true)}
+          aria-label="Создать новый чат"
+        >
+          <Plus data-icon="inline-start" />
+          <span>Новый</span>
+        </Button>
+      </div>
+
+      <div className="space-y-2.5 px-3 pb-3">
+        <div className="relative">
+          <Search
+            className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
+            aria-hidden="true"
+          />
+          <Input
+            type="search"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Поиск чатов..."
+            aria-label="Поиск по чатам"
+            className="bg-background pl-8"
+          />
+        </div>
+
+        <Tabs
+          value={filter}
+          onValueChange={(value) => setFilter(value as ChatFilter)}
+          className="w-full"
+        >
+          <TabsList className="grid w-full grid-cols-2">
+            <TabsTrigger value="all">
+              Все
+              <span className="ml-1 text-[11px] opacity-60">
+                {chats.length}
+              </span>
+            </TabsTrigger>
+            <TabsTrigger value="favorites">
+              Избранные
+              <span className="ml-1 text-[11px] opacity-60">
+                {favoriteCount}
+              </span>
+            </TabsTrigger>
+          </TabsList>
+        </Tabs>
+      </div>
+
+      <Separator />
+
+      {chatsError && (
+        <div className="px-3 pt-2">
+          <Alert variant="destructive">
+            <AlertCircle />
+            <AlertDescription>{chatsError}</AlertDescription>
+          </Alert>
+        </div>
+      )}
+
+      <ScrollArea className="min-h-0 flex-1">
+        <nav aria-label="Диалоги" className="p-2">
+          {filteredChats.length === 0 ? (
+            <div className="px-4 py-10 text-center">
+              <p className="text-sm font-medium">Ничего не найдено</p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Попробуйте изменить поиск или переключить вкладку.
+              </p>
+            </div>
+          ) : (
+            <ul className="space-y-1">
+              {filteredChats.map((chat) => (
+                <li key={chat.id}>
+                  <ChatListItem
+                    chat={chat}
+                    isActive={chat.id === activeChatId}
+                  />
+                </li>
+              ))}
+            </ul>
+          )}
+        </nav>
+      </ScrollArea>
+
+      <NewChatModal
+        isOpen={isNewChatOpen}
+        onClose={() => setIsNewChatOpen(false)}
+        onSubmit={handleCreateChat}
+      />
+    </aside>
+  );
+}

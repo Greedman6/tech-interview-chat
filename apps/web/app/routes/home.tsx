@@ -1,13 +1,13 @@
 import type { Route } from "./+types/home";
-import { Welcome } from "../welcome/welcome";
+import { EmptyState } from "~/components/EmptyState";
 
 export function meta({}: Route.MetaArgs) {
   return [
-    { title: "New React Router App" },
-    { name: "description", content: "Welcome to React Router!" },
+    { title: "Чат — Прототип" },
+    { name: "description", content: "Прототип SPA-приложения «Чат»" },
   ];
 }
 
 export default function Home() {
-  return <Welcome />;
+  return <EmptyState />;
 }
