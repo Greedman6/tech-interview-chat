@@ -17,8 +17,6 @@ import { useChatStore } from "~/store/useChatStore";
 import { EmptyState } from "./EmptyState";
 import { MessageInput } from "./MessageInput";
 import { MessageItem } from "./MessageItem";
-import { ThemeProvider } from "./ThemeProvider";
-import { ModeToggle } from "./ThemeToggler";
 
 interface ChatWindowProps {
     chatId: string;
@@ -95,36 +93,32 @@ export function ChatWindow({ chatId }: ChatWindowProps) {
                     </div>
                 </div>
 
-                <div>
-                    <ModeToggle />
-
-                    <Tooltip>
-                        <TooltipTrigger asChild>
-                            <Button
-                                variant="ghost"
-                                size="icon"
-                                onClick={() => void toggleFavorite(chat.id)}
-                                aria-pressed={chat.isFavorite}
-                                aria-label={
+                <Tooltip>
+                    <TooltipTrigger asChild>
+                        <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => void toggleFavorite(chat.id)}
+                            aria-pressed={chat.isFavorite}
+                            aria-label={
+                                chat.isFavorite
+                                    ? "Убрать из избранного"
+                                    : "Добавить в избранное"
+                            }
+                        >
+                            <Star
+                                className={cn(
                                     chat.isFavorite
-                                        ? "Убрать из избранного"
-                                        : "Добавить в избранное"
-                                }
-                            >
-                                <Star
-                                    className={cn(
-                                        chat.isFavorite
-                                            ? "fill-amber-400 text-amber-400"
-                                            : "text-muted-foreground",
-                                    )}
-                                />
-                            </Button>
-                        </TooltipTrigger>
-                        <TooltipContent>
-                            {chat.isFavorite ? "Убрать из избранного" : "В избранное"}
-                        </TooltipContent>
-                    </Tooltip>
-                </div>
+                                        ? "fill-amber-400 text-amber-400"
+                                        : "text-muted-foreground",
+                                )}
+                            />
+                        </Button>
+                    </TooltipTrigger>
+                    <TooltipContent>
+                        {chat.isFavorite ? "Убрать из избранного" : "В избранное"}
+                    </TooltipContent>
+                </Tooltip>
             </header>
 
             <ScrollArea className="min-h-0 flex-1">

@@ -1,6 +1,9 @@
 import { createContext, useContext, useEffect, useRef, useState } from "react"
 
-type Theme = "dark" | "light" | "system"
+export type Theme = "dark" | "light" | "system"
+
+export const THEME_STORAGE_KEY = "vite-ui-theme"
+export const DEFAULT_THEME: Theme = "dark"
 
 type ThemeProviderProps = {
     children: React.ReactNode
@@ -41,10 +44,17 @@ function applyTheme(theme: Theme) {
     root.classList.add(theme)
 }
 
+export function getThemeInitScript(
+    storageKey = THEME_STORAGE_KEY,
+    defaultTheme: Theme = DEFAULT_THEME,
+): string {
+    return `(function(){try{var k=${JSON.stringify(storageKey)};var d=${JSON.stringify(defaultTheme)};var t=localStorage.getItem(k);if(t!=="dark"&&t!=="light"&&t!=="system"){t=d;}var r=t==="system"?(window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):t;document.documentElement.classList.remove("light","dark");document.documentElement.classList.add(r);}catch(e){document.documentElement.classList.add(${JSON.stringify(defaultTheme === "dark" ? "dark" : "light")});}})();`
+}
+
 export function ThemeProvider({
     children,
-    defaultTheme = "system",
-    storageKey = "vite-ui-theme",
+    defaultTheme = DEFAULT_THEME,
+    storageKey = THEME_STORAGE_KEY,
     ...props
 }: ThemeProviderProps) {
     // Initialize with defaultTheme so SSR and initial client hydration match.

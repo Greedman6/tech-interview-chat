@@ -1,0 +1,15 @@
+{
+  "name": "tech-interview-chat",
+  "private": true,
+  "packageManager": "pnpm@11.13.1",
+  "scripts": {
+    "dev": "pnpm --filter @tech-interview-chat/web dev",
+    "dev:all": "pnpm -r --parallel --if-present dev",
+    "dev:web": "pnpm --filter @tech-interview-chat/web dev",
+    "build": "pnpm -r --if-present build",
+    "build:web": "pnpm --filter @tech-interview-chat/web build",
+    "start": "pnpm --filter @tech-interview-chat/web start",
+    "typecheck": "pnpm -r --if-present typecheck",
+    "typecheck:web": "pnpm --filter @tech-interview-chat/web typecheck"
+  }
+}
