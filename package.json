@@ -1,15 +1,18 @@
 {
-  "name": "tech-interview-chat",
-  "private": true,
-  "packageManager": "pnpm@11.13.1",
-  "scripts": {
-    "dev": "pnpm --filter @tech-interview-chat/web dev",
-    "dev:all": "pnpm -r --parallel --if-present dev",
-    "dev:web": "pnpm --filter @tech-interview-chat/web dev",
-    "build": "pnpm -r --if-present build",
-    "build:web": "pnpm --filter @tech-interview-chat/web build",
-    "start": "pnpm --filter @tech-interview-chat/web start",
-    "typecheck": "pnpm -r --if-present typecheck",
-    "typecheck:web": "pnpm --filter @tech-interview-chat/web typecheck"
-  }
+    "name": "tech-interview-chat",
+    "private": true,
+    "packageManager": "pnpm@11.13.1",
+    "scripts": {
+        "dev": "pnpm -r --parallel --if-present dev",
+        "dev:web": "pnpm --filter @tech-interview-chat/web dev",
+        "dev:api": "pnpm --filter @tech-interview-chat/api dev",
+        "build": "pnpm -r --if-present build",
+        "build:web": "pnpm --filter @tech-interview-chat/web build",
+        "build:api": "pnpm --filter @tech-interview-chat/api build",
+        "start:web": "pnpm --filter @tech-interview-chat/web start",
+        "start:api": "pnpm --filter @tech-interview-chat/api start",
+        "typecheck": "pnpm -r --if-present typecheck",
+        "typecheck:web": "pnpm --filter @tech-interview-chat/web typecheck",
+        "typecheck:api": "pnpm --filter @tech-interview-chat/api typecheck"
+    }
 }

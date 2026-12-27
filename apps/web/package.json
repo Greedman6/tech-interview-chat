@@ -12,6 +12,7 @@
         "@fontsource-variable/geist": "^5.3.1",
         "@react-router/node": "^8.5.5",
         "@react-router/serve": "^8.5.5",
+        "@tech-interview-chat/shared": "workspace:*",
         "class-variance-authority": "^0.7.1",
         "cn": "^0.5.2",
         "isbot": "^5.2.6",
