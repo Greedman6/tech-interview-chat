@@ -18,6 +18,17 @@ const AVATAR_COLORS = [
     "bg-violet-600",
 ];
 
+const BOT_REPLIES = [
+    "Принято! Сообщение сохранено в SQLite на сервере.",
+    "Хорошая идея — ответ сгенерирован backend-сервисом и сохранён в БД.",
+    "Записал. Если обновишь страницу, вся переписка останется на месте.",
+    "Понял! Попробуй создать новый чат через кнопку «Новый» в сайдбаре.",
+];
+
+function delay(ms: number): Promise<void> {
+    return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
 function getInitials(title: string): string {
     const words = title.trim().split(/\s+/).filter(Boolean);
     if (words.length === 0) return "?";
@@ -132,5 +143,61 @@ export class ChatService {
             ...chat,
             isFavorite: !chat.isFavorite,
         });
+    }
+
+    markChatRead(chatId: string): Chat {
+        const chat = this.repository.findChatById(chatId);
+        if (!chat) {
+            throw new AppError(404, "NOT_FOUND", "Чат не найден");
+        }
+
+        if (chat.unreadCount === 0) {
+            return chat;
+        }
+
+        return this.repository.updateChat({
+            ...chat,
+            unreadCount: 0,
+        });
+    }
+
+    async generateBotReply(chatId: string, userText: string): Promise<Message> {
+        const chat = this.repository.findChatById(chatId);
+        if (!chat) {
+            throw new AppError(404, "NOT_FOUND", "Чат не найден");
+        }
+
+        await delay(900);
+
+        const latestChat = this.repository.findChatById(chatId);
+        if (!latestChat) {
+            throw new AppError(404, "NOT_FOUND", "Чат не найден");
+        }
+
+        const trimmed = userText.trim();
+        const replyText =
+            chatId === "bot-helper"
+                ? `Эхо-ответ с сервера: «${trimmed}». Сообщение сохранено в SQLite.`
+                : BOT_REPLIES[Math.floor(Math.random() * BOT_REPLIES.length)];
+
+        const reply: Message = {
+            id: randomUUID(),
+            chatId,
+            sender: "bot",
+            authorName: chatId === "bot-helper" ? "Бот" : latestChat.title,
+            text: replyText,
+            createdAt: new Date().toISOString(),
+            status: "sent",
+        };
+
+        const saved = this.repository.addMessage(reply);
+        this.repository.updateChat({
+            ...latestChat,
+            lastMessageText: saved.text,
+            lastMessageAt: saved.createdAt,
+            unreadCount: latestChat.unreadCount + 1,
+        });
+
+        return saved;
     }
 }

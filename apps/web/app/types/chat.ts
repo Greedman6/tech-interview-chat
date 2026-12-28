@@ -2,6 +2,7 @@ export type {
     ApiError,
     ApiErrorCode,
     ApiErrorResponse,
+    BotReplyRequest,
     Chat,
     ChatFilter,
     CreateChatRequest,

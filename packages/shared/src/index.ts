@@ -11,6 +11,7 @@ export type {
     ApiError,
     ApiErrorCode,
     ApiErrorResponse,
+    BotReplyRequest,
     CreateChatRequest,
     GetMessagesQuery,
     HealthResponse,

@@ -28,6 +28,10 @@ export interface SendMessageRequest {
     text: string;
 }
 
+export interface BotReplyRequest {
+    userText: string;
+}
+
 export interface GetMessagesQuery {
     limit?: number;
     cursor?: string;

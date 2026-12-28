@@ -6,6 +6,7 @@ import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
 import { ScrollArea } from "~/components/ui/scroll-area";
 import { Separator } from "~/components/ui/separator";
+import { Skeleton } from "~/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "~/components/ui/tabs";
 import { useChatStore } from "~/store/useChatStore";
 import type { ChatFilter } from "~/types/chat";
@@ -18,9 +19,11 @@ export function Sidebar() {
     const navigate = useNavigate();
 
     const chats = useChatStore((state) => state.chats);
+    const isLoadingChats = useChatStore((state) => state.isLoadingChats);
     const filter = useChatStore((state) => state.filter);
     const searchQuery = useChatStore((state) => state.searchQuery);
     const chatsError = useChatStore((state) => state.chatsError);
+    const loadChats = useChatStore((state) => state.loadChats);
     const setFilter = useChatStore((state) => state.setFilter);
     const setSearchQuery = useChatStore((state) => state.setSearchQuery);
     const createChat = useChatStore((state) => state.createChat);
@@ -102,13 +105,13 @@ export function Sidebar() {
                     <TabsList className="grid w-full grid-cols-2">
                         <TabsTrigger value="all">
                             Все
-                            <span className="ml-1 text-[11px] opacity-60">
+                            <span className="ml-1 opacity-60">
                                 {chats.length}
                             </span>
                         </TabsTrigger>
                         <TabsTrigger value="favorites">
                             Избранные
-                            <span className="ml-1 text-[11px] opacity-60">
+                            <span className="ml-1 opacity-60">
                                 {favoriteCount}
                             </span>
                         </TabsTrigger>
@@ -122,14 +125,42 @@ export function Sidebar() {
                 <div className="px-3 pt-2">
                     <Alert variant="destructive">
                         <AlertCircle />
-                        <AlertDescription>{chatsError}</AlertDescription>
+                        <AlertDescription className="space-y-2">
+                            <p>{chatsError}</p>
+                            <Button
+                                size="xs"
+                                variant="destructive"
+                                onClick={() => void loadChats()}
+                            >
+                                Повторить
+                            </Button>
+                        </AlertDescription>
                     </Alert>
                 </div>
             )}
 
             <ScrollArea className="min-h-0 flex-1 overflow-hidden [&_[data-slot=scroll-area-viewport]>div]:block! [&_[data-slot=scroll-area-viewport]>div]:w-full!">
                 <nav aria-label="Диалоги" className="w-full p-2">
-                    {filteredChats.length === 0 ? (
+                    {isLoadingChats && chats.length === 0 ? (
+                        <div
+                            role="status"
+                            className="space-y-2 p-1"
+                            aria-label="Загрузка чатов"
+                        >
+                            {["s1", "s2", "s3", "s4", "s5"].map((key) => (
+                                <div
+                                    key={key}
+                                    className="flex items-center gap-3 rounded-lg px-2 py-2"
+                                >
+                                    <Skeleton className="size-10 shrink-0 rounded-full" />
+                                    <div className="min-w-0 flex-1 space-y-1.5">
+                                        <Skeleton className="h-3.5 w-1/2" />
+                                        <Skeleton className="h-3 w-4/5" />
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    ) : filteredChats.length === 0 ? (
                         <div className="px-4 py-10 text-center">
                             <p className="text-sm font-medium">Ничего не найдено</p>
                             <p className="mt-1 text-xs text-muted-foreground">

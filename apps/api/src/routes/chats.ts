@@ -1,4 +1,5 @@
 import type {
+    BotReplyRequest,
     Chat,
     CreateChatRequest,
     Message,
@@ -69,5 +70,24 @@ export async function registerChatRoutes(
     }>("/api/chats/:id/favorite", async (request) => {
         const chat = chatService.toggleFavorite(request.params.id);
         return { chat };
+    });
+
+    app.patch<{
+        Params: ChatIdParams;
+        Reply: Chat;
+    }>("/api/chats/:id/read", async (request) => {
+        return chatService.markChatRead(request.params.id);
+    });
+
+    app.post<{
+        Params: ChatIdParams;
+        Body: BotReplyRequest;
+        Reply: Message;
+    }>("/api/chats/:id/bot-reply", async (request, reply) => {
+        const message = await chatService.generateBotReply(
+            request.params.id,
+            request.body?.userText ?? "",
+        );
+        return reply.code(201).send(message);
     });
 }

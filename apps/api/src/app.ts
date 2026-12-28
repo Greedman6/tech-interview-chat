@@ -1,21 +1,31 @@
 import cors from "@fastify/cors";
 import type { ApiErrorResponse } from "@tech-interview-chat/shared";
 import Fastify from "fastify";
+import { createDatabase } from "./db/database.js";
 import { AppError } from "./errors.js";
-import { InMemoryChatRepository } from "./repositories/chatRepository.js";
+import { SqliteChatRepository } from "./repositories/sqliteChatRepository.js";
 import { registerChatRoutes } from "./routes/chats.js";
 import { registerHealthRoutes } from "./routes/health.js";
 import { ChatService } from "./services/chatService.js";
 
-export async function buildApp() {
+export interface BuildAppOptions {
+    dbPath?: string;
+}
+
+export async function buildApp(options: BuildAppOptions = {}) {
     const app = Fastify({ logger: true });
 
     await app.register(cors, {
         origin: process.env.CORS_ORIGIN ?? true,
     });
 
-    const repository = new InMemoryChatRepository();
+    const db = createDatabase(options.dbPath);
+    const repository = new SqliteChatRepository(db);
     const chatService = new ChatService(repository);
+
+    app.addHook("onClose", async () => {
+        db.close();
+    });
 
     app.setErrorHandler((error, _request, reply) => {
         if (error instanceof AppError) {

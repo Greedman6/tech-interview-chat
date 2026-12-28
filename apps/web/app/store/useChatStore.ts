@@ -1,9 +1,5 @@
 import { create } from "zustand";
-import {
-    chatApi,
-    getInitialChatsSnapshot,
-    getInitialMessagesSnapshot,
-} from "~/services/chatApi";
+import { chatApi } from "~/services/chatApi";
 import type {
     Chat,
     ChatFilter,
@@ -46,13 +42,13 @@ function getErrorMessage(error: unknown, fallback: string): string {
 }
 
 export const useChatStore = create<ChatState>((set, get) => ({
-    chats: getInitialChatsSnapshot(),
-    messagesByChatId: getInitialMessagesSnapshot(),
+    chats: [],
+    messagesByChatId: {},
     activeChatId: null,
     incomingNotification: null,
     filter: "all",
     searchQuery: "",
-    isLoadingChats: false,
+    isLoadingChats: true,
     loadingMessagesByChatId: {},
     sendingByChatId: {},
     typingByChatId: {},
@@ -60,7 +56,12 @@ export const useChatStore = create<ChatState>((set, get) => ({
     messagesErrorByChatId: {},
     sendErrorByChatId: {},
 
-    setActiveChatId: (chatId) =>
+    setActiveChatId: (chatId) => {
+        const shouldMarkRead =
+            chatId !== null &&
+            (get().chats.find((chat) => chat.id === chatId)?.unreadCount ?? 0) >
+                0;
+
         set((state) => ({
             activeChatId: chatId,
             chats: chatId
@@ -70,7 +71,14 @@ export const useChatStore = create<ChatState>((set, get) => ({
                         : chat,
                 )
                 : state.chats,
-        })),
+        }));
+
+        if (shouldMarkRead && chatId) {
+            void chatApi.markRead(chatId).catch(() => {
+                // Keep optimistic UI state; next reload will resync.
+            });
+        }
+    },
 
     dismissNotification: () => set({ incomingNotification: null }),
 
@@ -83,18 +91,28 @@ export const useChatStore = create<ChatState>((set, get) => ({
             sendErrorByChatId: { ...state.sendErrorByChatId, [chatId]: null },
         })),
 
-    markChatRead: (chatId) =>
+    markChatRead: (chatId) => {
+        const hasUnread =
+            (get().chats.find((chat) => chat.id === chatId)?.unreadCount ?? 0) >
+            0;
+
+        if (!hasUnread) return;
+
         set((state) => ({
             chats: state.chats.map((chat) =>
-                chat.id === chatId && chat.unreadCount > 0
-                    ? { ...chat, unreadCount: 0 }
-                    : chat,
+                chat.id === chatId ? { ...chat, unreadCount: 0 } : chat,
             ),
-        })),
+        }));
 
-    receiveMessage: (message) =>
+        void chatApi.markRead(chatId).catch(() => {
+            // Keep optimistic UI state; next reload will resync.
+        });
+    },
+
+    receiveMessage: (message) => {
+        const isChatActive = get().activeChatId === message.chatId;
+
         set((state) => {
-            const isChatActive = state.activeChatId === message.chatId;
             const shouldNotify = !isChatActive && message.sender !== "user";
             const targetChat = state.chats.find(
                 (chat) => chat.id === message.chatId,
@@ -136,17 +154,38 @@ export const useChatStore = create<ChatState>((set, get) => ({
                         }
                         : state.incomingNotification,
             };
-        }),
+        });
+
+        // If the chat is currently open, persist read state immediately.
+        if (isChatActive && message.sender !== "user") {
+            void chatApi.markRead(message.chatId).catch(() => {
+                // Non-fatal sync error.
+            });
+        }
+    },
 
     loadChats: async () => {
         set({ isLoadingChats: true, chatsError: null });
         try {
             const chats = await chatApi.getChats();
-            set({ chats, isLoadingChats: false });
+            const activeId = get().activeChatId;
+            set({
+                chats: activeId
+                    ? chats.map((chat) =>
+                        chat.id === activeId
+                            ? { ...chat, unreadCount: 0 }
+                            : chat,
+                    )
+                    : chats,
+                isLoadingChats: false,
+            });
         } catch (error) {
             set({
                 isLoadingChats: false,
-                chatsError: getErrorMessage(error, "Не удалось загрузить список чатов"),
+                chatsError: getErrorMessage(
+                    error,
+                    "Не удалось загрузить список чатов",
+                ),
             });
         }
     },
@@ -184,7 +223,10 @@ export const useChatStore = create<ChatState>((set, get) => ({
                 },
                 messagesErrorByChatId: {
                     ...state.messagesErrorByChatId,
-                    [chatId]: getErrorMessage(error, "Не удалось загрузить сообщения"),
+                    [chatId]: getErrorMessage(
+                        error,
+                        "Не удалось загрузить сообщения",
+                    ),
                 },
             }));
         }
@@ -216,7 +258,10 @@ export const useChatStore = create<ChatState>((set, get) => ({
         set((state) => ({
             messagesByChatId: {
                 ...state.messagesByChatId,
-                [chatId]: [...(state.messagesByChatId[chatId] ?? []), optimisticMessage],
+                [chatId]: [
+                    ...(state.messagesByChatId[chatId] ?? []),
+                    optimisticMessage,
+                ],
             },
             sendingByChatId: { ...state.sendingByChatId, [chatId]: true },
             sendErrorByChatId: { ...state.sendErrorByChatId, [chatId]: null },
@@ -227,8 +272,8 @@ export const useChatStore = create<ChatState>((set, get) => ({
             set((state) => ({
                 messagesByChatId: {
                     ...state.messagesByChatId,
-                    [chatId]: (state.messagesByChatId[chatId] ?? []).map((msg) =>
-                        msg.id === tempId ? saved : msg,
+                    [chatId]: (state.messagesByChatId[chatId] ?? []).map(
+                        (msg) => (msg.id === tempId ? saved : msg),
                     ),
                 },
                 chats: state.chats.map((chat) =>
@@ -245,7 +290,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
                 typingByChatId: { ...state.typingByChatId, [chatId]: true },
             }));
 
-            // Trigger pseudo-bot response asynchronously without blocking UI input.
+            // Request persisted bot reply from the backend without blocking input.
             chatApi
                 .requestBotReply(chatId, trimmed)
                 .then((reply) => {
@@ -253,7 +298,10 @@ export const useChatStore = create<ChatState>((set, get) => ({
                 })
                 .catch(() => {
                     set((state) => ({
-                        typingByChatId: { ...state.typingByChatId, [chatId]: false },
+                        typingByChatId: {
+                            ...state.typingByChatId,
+                            [chatId]: false,
+                        },
                     }));
                 });
 
@@ -262,14 +310,18 @@ export const useChatStore = create<ChatState>((set, get) => ({
             set((state) => ({
                 messagesByChatId: {
                     ...state.messagesByChatId,
-                    [chatId]: (state.messagesByChatId[chatId] ?? []).map((msg) =>
-                        msg.id === tempId ? { ...msg, status: "error" } : msg,
+                    [chatId]: (state.messagesByChatId[chatId] ?? []).map(
+                        (msg) =>
+                            msg.id === tempId ? { ...msg, status: "error" } : msg,
                     ),
                 },
                 sendingByChatId: { ...state.sendingByChatId, [chatId]: false },
                 sendErrorByChatId: {
                     ...state.sendErrorByChatId,
-                    [chatId]: getErrorMessage(error, "Не удалось отправить сообщение"),
+                    [chatId]: getErrorMessage(
+                        error,
+                        "Не удалось отправить сообщение",
+                    ),
                 },
             }));
             return false;
@@ -291,7 +343,10 @@ export const useChatStore = create<ChatState>((set, get) => ({
             return newChat;
         } catch (error) {
             set({
-                chatsError: getErrorMessage(error, "Не удалось создать чат"),
+                chatsError: getErrorMessage(
+                    error,
+                    "Не удалось создать чат",
+                ),
             });
             return null;
         }
@@ -301,11 +356,16 @@ export const useChatStore = create<ChatState>((set, get) => ({
         try {
             const updated = await chatApi.toggleFavorite(chatId);
             set((state) => ({
-                chats: state.chats.map((chat) => (chat.id === chatId ? updated : chat)),
+                chats: state.chats.map((chat) =>
+                    chat.id === chatId ? updated : chat,
+                ),
             }));
         } catch (error) {
             set({
-                chatsError: getErrorMessage(error, "Не удалось обновить избранное"),
+                chatsError: getErrorMessage(
+                    error,
+                    "Не удалось обновить избранное",
+                ),
             });
         }
     },

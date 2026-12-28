@@ -26,6 +26,7 @@ export function ChatWindow({ chatId }: ChatWindowProps) {
     const chat = useChatStore((state) =>
         state.chats.find((item) => item.id === chatId),
     );
+    const isLoadingChats = useChatStore((state) => state.isLoadingChats);
     const toggleFavorite = useChatStore((state) => state.toggleFavorite);
 
     const {
@@ -42,11 +43,34 @@ export function ChatWindow({ chatId }: ChatWindowProps) {
 
     const endRef = useRef<HTMLDivElement>(null);
 
+    // biome-ignore lint/correctness/useExhaustiveDependencies: scroll down whenever chat or messages change.
     useEffect(() => {
         endRef.current?.scrollIntoView({ behavior: "smooth" });
     }, [messages.length, isTyping, chatId]);
 
     if (!chat) {
+        if (isLoadingChats) {
+            return (
+                <section
+                    aria-label="Загрузка чата"
+                    className="flex h-full min-w-0 flex-1 flex-col bg-muted/30"
+                >
+                    <header className="flex items-center gap-3 border-b bg-background px-4 py-3">
+                        <Skeleton className="size-10 shrink-0 rounded-full" />
+                        <div className="space-y-1.5">
+                            <Skeleton className="h-4 w-36" />
+                            <Skeleton className="h-3 w-52" />
+                        </div>
+                    </header>
+                    <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-3 px-4 py-5">
+                        <Skeleton className="h-14 w-2/3 rounded-2xl" />
+                        <Skeleton className="ml-auto h-12 w-1/2 rounded-2xl" />
+                        <Skeleton className="h-16 w-3/5 rounded-2xl" />
+                    </div>
+                </section>
+            );
+        }
+
         return (
             <EmptyState
                 title="Чат не найден"
@@ -144,7 +168,11 @@ export function ChatWindow({ chatId }: ChatWindowProps) {
                             </AlertDescription>
                         </Alert>
                     ) : isLoading && messages.length === 0 ? (
-                        <div className="space-y-3 py-4" aria-label="Загрузка сообщений">
+                        <div
+                            role="status"
+                            className="space-y-3 py-4"
+                            aria-label="Загрузка сообщений"
+                        >
                             <div className="flex flex-col items-start gap-1.5">
                                 <Skeleton className="h-14 w-2/3 rounded-2xl" />
                             </div>
