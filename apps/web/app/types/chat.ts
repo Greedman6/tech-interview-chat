@@ -1,10 +1,12 @@
 export type {
     ApiError,
     ApiErrorCode,
+    ApiErrorDetail,
     ApiErrorResponse,
     BotReplyRequest,
     Chat,
     ChatFilter,
+    ChatIdParams,
     CreateChatRequest,
     GetMessagesQuery,
     HealthResponse,

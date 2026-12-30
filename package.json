@@ -13,6 +13,13 @@
         "start:api": "pnpm --filter @tech-interview-chat/api start",
         "typecheck": "pnpm -r --if-present typecheck",
         "typecheck:web": "pnpm --filter @tech-interview-chat/web typecheck",
-        "typecheck:api": "pnpm --filter @tech-interview-chat/api typecheck"
+        "typecheck:api": "pnpm --filter @tech-interview-chat/api typecheck",
+        "lint": "biome lint .",
+        "lint:fix": "biome lint --write .",
+        "format": "biome format --write .",
+        "check": "biome check ."
+    },
+    "devDependencies": {
+        "@biomejs/biome": "^2.6.12"
     }
 }

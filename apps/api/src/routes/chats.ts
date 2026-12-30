@@ -1,23 +1,17 @@
-import type {
-    BotReplyRequest,
-    Chat,
-    CreateChatRequest,
-    Message,
-    PaginatedMessagesResponse,
-    SendMessageRequest,
-    ToggleFavoriteResponse,
+import {
+    botReplySchema,
+    type Chat,
+    chatIdParamsSchema,
+    createChatSchema,
+    getMessagesQuerySchema,
+    type Message,
+    type PaginatedMessagesResponse,
+    sendMessageSchema,
+    type ToggleFavoriteResponse,
 } from "@tech-interview-chat/shared";
 import type { FastifyInstance } from "fastify";
 import type { ChatService } from "../services/chatService.js";
-
-interface ChatIdParams {
-    id: string;
-}
-
-interface MessagesQuerystring {
-    limit?: string;
-    cursor?: string;
-}
+import { parseWithSchema } from "../validation.js";
 
 export async function registerChatRoutes(
     app: FastifyInstance,
@@ -27,67 +21,56 @@ export async function registerChatRoutes(
         return chatService.listChats();
     });
 
-    app.post<{ Body: CreateChatRequest; Reply: Chat }>(
-        "/api/chats",
-        async (request, reply) => {
-            const created = chatService.createChat(request.body ?? { title: "" });
-            return reply.code(201).send(created);
+    app.post<{ Reply: Chat }>("/api/chats", async (request, reply) => {
+        const body = parseWithSchema(createChatSchema, request.body);
+        const created = chatService.createChat(body);
+        return reply.code(201).send(created);
+    });
+
+    app.get<{ Reply: PaginatedMessagesResponse }>(
+        "/api/chats/:id/messages",
+        async (request) => {
+            const params = parseWithSchema(chatIdParamsSchema, request.params);
+            const query = parseWithSchema(getMessagesQuerySchema, request.query);
+
+            return chatService.getMessages(params.id, query.limit, query.cursor);
         },
     );
 
-    app.get<{
-        Params: ChatIdParams;
-        Querystring: MessagesQuerystring;
-        Reply: PaginatedMessagesResponse;
-    }>("/api/chats/:id/messages", async (request) => {
-        const parsedLimit = request.query.limit
-            ? Number.parseInt(request.query.limit, 10)
-            : 50;
-        const limit = Number.isNaN(parsedLimit) ? 50 : parsedLimit;
+    app.post<{ Reply: Message }>(
+        "/api/chats/:id/messages",
+        async (request, reply) => {
+            const params = parseWithSchema(chatIdParamsSchema, request.params);
+            const body = parseWithSchema(sendMessageSchema, request.body);
+            const message = chatService.sendMessage(params.id, body);
+            return reply.code(201).send(message);
+        },
+    );
 
-        return chatService.getMessages(
-            request.params.id,
-            limit,
-            request.query.cursor,
-        );
+    app.patch<{ Reply: ToggleFavoriteResponse }>(
+        "/api/chats/:id/favorite",
+        async (request) => {
+            const params = parseWithSchema(chatIdParamsSchema, request.params);
+            const chat = chatService.toggleFavorite(params.id);
+            return { chat };
+        },
+    );
+
+    app.patch<{ Reply: Chat }>("/api/chats/:id/read", async (request) => {
+        const params = parseWithSchema(chatIdParamsSchema, request.params);
+        return chatService.markChatRead(params.id);
     });
 
-    app.post<{
-        Params: ChatIdParams;
-        Body: SendMessageRequest;
-        Reply: Message;
-    }>("/api/chats/:id/messages", async (request, reply) => {
-        const message = chatService.sendMessage(
-            request.params.id,
-            request.body ?? { text: "" },
-        );
-        return reply.code(201).send(message);
-    });
-
-    app.patch<{
-        Params: ChatIdParams;
-        Reply: ToggleFavoriteResponse;
-    }>("/api/chats/:id/favorite", async (request) => {
-        const chat = chatService.toggleFavorite(request.params.id);
-        return { chat };
-    });
-
-    app.patch<{
-        Params: ChatIdParams;
-        Reply: Chat;
-    }>("/api/chats/:id/read", async (request) => {
-        return chatService.markChatRead(request.params.id);
-    });
-
-    app.post<{
-        Params: ChatIdParams;
-        Body: BotReplyRequest;
-        Reply: Message;
-    }>("/api/chats/:id/bot-reply", async (request, reply) => {
-        const message = await chatService.generateBotReply(
-            request.params.id,
-            request.body?.userText ?? "",
-        );
-        return reply.code(201).send(message);
-    });
+    app.post<{ Reply: Message }>(
+        "/api/chats/:id/bot-reply",
+        async (request, reply) => {
+            const params = parseWithSchema(chatIdParamsSchema, request.params);
+            const body = parseWithSchema(botReplySchema, request.body);
+            const message = await chatService.generateBotReply(
+                params.id,
+                body.userText,
+            );
+            return reply.code(201).send(message);
+        },
+    );
 }

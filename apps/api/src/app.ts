@@ -33,6 +33,7 @@ export async function buildApp(options: BuildAppOptions = {}) {
                 error: {
                     code: error.code,
                     message: error.message,
+                    ...(error.details ? { details: error.details } : {}),
                 },
             };
             return reply.code(error.statusCode).send(payload);

@@ -10,12 +10,25 @@ export type {
 export type {
     ApiError,
     ApiErrorCode,
+    ApiErrorDetail,
     ApiErrorResponse,
-    BotReplyRequest,
-    CreateChatRequest,
-    GetMessagesQuery,
     HealthResponse,
     PaginatedMessagesResponse,
-    SendMessageRequest,
     ToggleFavoriteResponse,
 } from "./api.js";
+
+export {
+    botReplySchema,
+    chatIdParamsSchema,
+    createChatSchema,
+    getMessagesQuerySchema,
+    sendMessageSchema,
+} from "./schemas.js";
+
+export type {
+    BotReplyRequest,
+    ChatIdParams,
+    CreateChatRequest,
+    GetMessagesQuery,
+    SendMessageRequest,
+} from "./schemas.js";
