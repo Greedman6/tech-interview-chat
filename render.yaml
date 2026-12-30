@@ -25,7 +25,7 @@ services:
     runtime: node
     plan: free
     buildCommand: pnpm install --frozen-lockfile --prod=false && pnpm --filter @tech-interview-chat/shared build && pnpm --filter @tech-interview-chat/web build
-    startCommand: pnpm start
+    startCommand: pnpm start:web
     buildFilter:
       paths:
         - apps/web/**

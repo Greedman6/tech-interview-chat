@@ -65,7 +65,7 @@ pnpm --filter @tech-interview-chat/shared build
 3. Запустить одновременно API и фронтенд в dev-режиме:
 
 ```bash
-pnpm dev:all
+pnpm dev
 ```
 
 По умолчанию:
@@ -77,10 +77,11 @@ pnpm dev:all
 
 | Команда | Описание |
 | --- | --- |
-| `pnpm dev` / `pnpm dev:web` | Запуск только фронтенда |
+| `pnpm dev` | Запуск одновременно фронтенда и бэкенда |
+| `pnpm dev:web` | Запуск только фронтенда |
 | `pnpm dev:api` | Запуск только бэкенда (`tsx watch`) |
 | `pnpm build` | Сборка всех пакетов (`shared`, `api`, `web`) |
-| `pnpm start` | Запуск собранного фронтенда |
+| `pnpm start:web` | Запуск собранного фронтенда |
 | `pnpm start:api` | Запуск собранного бэкенда |
 | `pnpm typecheck` | Проверка типов во всех пакетах |
 | `pnpm lint` | Проверка кода через Biome |
@@ -153,4 +154,4 @@ pnpm dev:all
 - **Аутентификация** и привязка сообщений к пользователям (сейчас автор сообщений — `"Вы"`).
 - **Unit-, компонентные и API-тесты** (например, `Vitest` + `React Testing Library` + Fastify `app.inject()`).
 - **Docker Compose** и актуализация `apps/web/Dockerfile` под `pnpm`-монорепо + `Dockerfile` для `apps/api`.
-- **CI/CD pipeline** (GitHub Actions: `lint`, `typecheck`, `test`, `build`, деплой).
+- *(CI-проверки `lint`, `build`, `typecheck` уже настроены в [`.github/workflows/ci.yml`](.github/workflows/ci.yml), автодеплой — через [render.yaml](render.yaml).)*
