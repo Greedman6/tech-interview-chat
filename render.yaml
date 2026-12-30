@@ -1,0 +1,41 @@
+services:
+  - type: web
+    name: tech-interview-chat-api
+    runtime: node
+    plan: free
+    healthCheckPath: /health
+    buildCommand: pnpm install --frozen-lockfile --prod=false && pnpm --filter @tech-interview-chat/shared build && pnpm --filter @tech-interview-chat/api build
+    startCommand: pnpm start:api
+    buildFilter:
+      paths:
+        - apps/api/**
+        - packages/shared/**
+        - package.json
+        - pnpm-lock.yaml
+        - pnpm-workspace.yaml
+    envVars:
+      - key: NODE_VERSION
+        value: "26"
+      - key: CORS_ORIGIN
+        # Example: https://tech-interview-chat-web.onrender.com (comma-separated list supported)
+        sync: false
+
+  - type: web
+    name: tech-interview-chat-web
+    runtime: node
+    plan: free
+    buildCommand: pnpm install --frozen-lockfile --prod=false && pnpm --filter @tech-interview-chat/shared build && pnpm --filter @tech-interview-chat/web build
+    startCommand: pnpm start
+    buildFilter:
+      paths:
+        - apps/web/**
+        - packages/shared/**
+        - package.json
+        - pnpm-lock.yaml
+        - pnpm-workspace.yaml
+    envVars:
+      - key: NODE_VERSION
+        value: "26"
+      - key: VITE_API_URL
+        # Example: https://tech-interview-chat-api.onrender.com (baked in at build time)
+        sync: false

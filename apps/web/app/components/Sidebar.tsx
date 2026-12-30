@@ -1,4 +1,4 @@
-import { AlertCircle, Plus, Search } from "lucide-react";
+import { AlertCircle, Plus, RefreshCw, Search, WifiOff } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { Alert, AlertDescription } from "~/components/ui/alert";
@@ -20,6 +20,7 @@ export function Sidebar() {
 
     const chats = useChatStore((state) => state.chats);
     const isLoadingChats = useChatStore((state) => state.isLoadingChats);
+    const isOfflineMode = useChatStore((state) => state.isOfflineMode);
     const filter = useChatStore((state) => state.filter);
     const searchQuery = useChatStore((state) => state.searchQuery);
     const chatsError = useChatStore((state) => state.chatsError);
@@ -120,6 +121,27 @@ export function Sidebar() {
             </div>
 
             <Separator />
+
+            {isOfflineMode && (
+                <div className="px-3 pt-2">
+                    <Alert className="py-2">
+                        <WifiOff />
+                        <AlertDescription className="flex items-center justify-between gap-2 text-xs">
+                            <span>Офлайн-режим (мок-данные)</span>
+                            <Button
+                                size="xs"
+                                variant="outline"
+                                onClick={() =>
+                                    void loadChats({ retryServer: true })
+                                }
+                            >
+                                <RefreshCw data-icon="inline-start" />
+                                Повторить
+                            </Button>
+                        </AlertDescription>
+                    </Alert>
+                </div>
+            )}
 
             {chatsError && (
                 <div className="px-3 pt-2">

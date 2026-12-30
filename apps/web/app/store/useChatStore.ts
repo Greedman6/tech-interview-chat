@@ -15,6 +15,7 @@ interface ChatState {
     filter: ChatFilter;
     searchQuery: string;
     isLoadingChats: boolean;
+    isOfflineMode: boolean;
     loadingMessagesByChatId: Record<string, boolean>;
     sendingByChatId: Record<string, boolean>;
     typingByChatId: Record<string, boolean>;
@@ -30,7 +31,7 @@ interface ChatState {
     markChatRead: (chatId: string) => void;
     receiveMessage: (message: Message) => void;
 
-    loadChats: () => Promise<void>;
+    loadChats: (options?: { retryServer?: boolean }) => Promise<void>;
     loadMessages: (chatId: string) => Promise<void>;
     sendMessage: (chatId: string, text: string) => Promise<boolean>;
     createChat: (title: string, description?: string) => Promise<Chat | null>;
@@ -49,6 +50,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
     filter: "all",
     searchQuery: "",
     isLoadingChats: true,
+    isOfflineMode: false,
     loadingMessagesByChatId: {},
     sendingByChatId: {},
     typingByChatId: {},
@@ -74,9 +76,14 @@ export const useChatStore = create<ChatState>((set, get) => ({
         }));
 
         if (shouldMarkRead && chatId) {
-            void chatApi.markRead(chatId).catch(() => {
-                // Keep optimistic UI state; next reload will resync.
-            });
+            void chatApi
+                .markRead(chatId)
+                .then(() => {
+                    set({ isOfflineMode: chatApi.isOfflineMode() });
+                })
+                .catch(() => {
+                    // Keep optimistic UI state; next reload will resync.
+                });
         }
     },
 
@@ -104,9 +111,14 @@ export const useChatStore = create<ChatState>((set, get) => ({
             ),
         }));
 
-        void chatApi.markRead(chatId).catch(() => {
-            // Keep optimistic UI state; next reload will resync.
-        });
+        void chatApi
+            .markRead(chatId)
+            .then(() => {
+                set({ isOfflineMode: chatApi.isOfflineMode() });
+            })
+            .catch(() => {
+                // Keep optimistic UI state; next reload will resync.
+            });
     },
 
     receiveMessage: (message) => {
@@ -164,7 +176,11 @@ export const useChatStore = create<ChatState>((set, get) => ({
         }
     },
 
-    loadChats: async () => {
+    loadChats: async (options) => {
+        if (options?.retryServer) {
+            chatApi.resetOfflineMode();
+        }
+
         set({ isLoadingChats: true, chatsError: null });
         try {
             const chats = await chatApi.getChats();
@@ -178,10 +194,17 @@ export const useChatStore = create<ChatState>((set, get) => ({
                     )
                     : chats,
                 isLoadingChats: false,
+                isOfflineMode: chatApi.isOfflineMode(),
             });
+
+            // When reconnecting from offline mode, refresh open chat messages too.
+            if (options?.retryServer && activeId && !chatApi.isOfflineMode()) {
+                void get().loadMessages(activeId);
+            }
         } catch (error) {
             set({
                 isLoadingChats: false,
+                isOfflineMode: chatApi.isOfflineMode(),
                 chatsError: getErrorMessage(
                     error,
                     "Не удалось загрузить список чатов",
@@ -213,6 +236,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
                     ...state.loadingMessagesByChatId,
                     [chatId]: false,
                 },
+                isOfflineMode: chatApi.isOfflineMode(),
             }));
             get().markChatRead(chatId);
         } catch (error) {
@@ -221,6 +245,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
                     ...state.loadingMessagesByChatId,
                     [chatId]: false,
                 },
+                isOfflineMode: chatApi.isOfflineMode(),
                 messagesErrorByChatId: {
                     ...state.messagesErrorByChatId,
                     [chatId]: getErrorMessage(
@@ -288,12 +313,14 @@ export const useChatStore = create<ChatState>((set, get) => ({
                 ),
                 sendingByChatId: { ...state.sendingByChatId, [chatId]: false },
                 typingByChatId: { ...state.typingByChatId, [chatId]: true },
+                isOfflineMode: chatApi.isOfflineMode(),
             }));
 
-            // Request persisted bot reply from the backend without blocking input.
+            // Request bot reply (falls back to mock reply if server is unreachable).
             chatApi
                 .requestBotReply(chatId, trimmed)
                 .then((reply) => {
+                    set({ isOfflineMode: chatApi.isOfflineMode() });
                     get().receiveMessage(reply);
                 })
                 .catch(() => {
@@ -302,6 +329,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
                             ...state.typingByChatId,
                             [chatId]: false,
                         },
+                        isOfflineMode: chatApi.isOfflineMode(),
                     }));
                 });
 
@@ -312,10 +340,13 @@ export const useChatStore = create<ChatState>((set, get) => ({
                     ...state.messagesByChatId,
                     [chatId]: (state.messagesByChatId[chatId] ?? []).map(
                         (msg) =>
-                            msg.id === tempId ? { ...msg, status: "error" } : msg,
+                            msg.id === tempId
+                                ? { ...msg, status: "error" }
+                                : msg,
                     ),
                 },
                 sendingByChatId: { ...state.sendingByChatId, [chatId]: false },
+                isOfflineMode: chatApi.isOfflineMode(),
                 sendErrorByChatId: {
                     ...state.sendErrorByChatId,
                     [chatId]: getErrorMessage(
@@ -339,10 +370,12 @@ export const useChatStore = create<ChatState>((set, get) => ({
                     ...state.messagesByChatId,
                     [newChat.id]: initialMessages,
                 },
+                isOfflineMode: chatApi.isOfflineMode(),
             }));
             return newChat;
         } catch (error) {
             set({
+                isOfflineMode: chatApi.isOfflineMode(),
                 chatsError: getErrorMessage(
                     error,
                     "Не удалось создать чат",
@@ -359,9 +392,11 @@ export const useChatStore = create<ChatState>((set, get) => ({
                 chats: state.chats.map((chat) =>
                     chat.id === chatId ? updated : chat,
                 ),
+                isOfflineMode: chatApi.isOfflineMode(),
             }));
         } catch (error) {
             set({
+                isOfflineMode: chatApi.isOfflineMode(),
                 chatsError: getErrorMessage(
                     error,
                     "Не удалось обновить избранное",

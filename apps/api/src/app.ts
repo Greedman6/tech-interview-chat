@@ -12,11 +12,28 @@ export interface BuildAppOptions {
     dbPath?: string;
 }
 
+function parseCorsOrigin(value?: string): boolean | string | string[] {
+    if (!value || value.trim() === "" || value.trim() === "*") {
+        return true;
+    }
+
+    const origins = value
+        .split(",")
+        .map((origin) => origin.trim().replace(/\/$/, ""))
+        .filter(Boolean);
+
+    if (origins.length === 0) {
+        return true;
+    }
+
+    return origins.length === 1 ? origins[0] : origins;
+}
+
 export async function buildApp(options: BuildAppOptions = {}) {
     const app = Fastify({ logger: true });
 
     await app.register(cors, {
-        origin: process.env.CORS_ORIGIN ?? true,
+        origin: parseCorsOrigin(process.env.CORS_ORIGIN),
     });
 
     const db = createDatabase(options.dbPath);
