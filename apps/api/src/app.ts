@@ -34,6 +34,8 @@ export async function buildApp(options: BuildAppOptions = {}) {
 
     await app.register(cors, {
         origin: parseCorsOrigin(process.env.CORS_ORIGIN),
+        methods: ["GET", "HEAD", "POST", "PATCH", "PUT", "DELETE", "OPTIONS"],
+        allowedHeaders: ["Content-Type", "Authorization"],
     });
 
     const db = createDatabase(options.dbPath);

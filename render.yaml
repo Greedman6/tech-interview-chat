@@ -2,6 +2,7 @@ services:
   - type: web
     name: tech-interview-chat-api
     runtime: node
+    region: frankfurt
     plan: free
     healthCheckPath: /health
     buildCommand: pnpm install --frozen-lockfile --prod=false && pnpm --filter @tech-interview-chat/shared build && pnpm --filter @tech-interview-chat/api build
@@ -23,6 +24,7 @@ services:
   - type: web
     name: tech-interview-chat-web
     runtime: node
+    region: frankfurt
     plan: free
     buildCommand: pnpm install --frozen-lockfile --prod=false && pnpm --filter @tech-interview-chat/shared build && pnpm --filter @tech-interview-chat/web build
     startCommand: pnpm start:web
